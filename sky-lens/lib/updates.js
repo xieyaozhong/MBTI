@@ -1,5 +1,6 @@
-// 背景更新：新版下載完成後，在不打斷觀星的時機自動切換。
-const APP_VERSION = '2.0.0';
+// 背景更新：偵測到新版就立即套用；觀星中更新會自動回到觀星畫面。
+const APP_VERSION = '2.0.1';
+const RESUME_KEY = 'sky-lens-resume';
 const CHECK_INTERVAL_MS = 10 * 60 * 1000;
 const RELOAD_GUARD = 'sky-lens-controller-reload';
 
@@ -28,20 +29,10 @@ function timeout(promise, ms, message) {
   ]);
 }
 
-const isRunning = () => document.documentElement.dataset.running === '1';
-let deferredWorker = null;
-
-function activateWorker(worker, { force = false } = {}) {
+function activateWorker(worker) {
   if (!worker || activating) return;
-  if (isRunning() && !force) {
-    // 觀星中不重新載入（iPhone 會要求重新授權）；切到背景或下次開啟時再套用。
-    if (deferredWorker !== worker) notify('新版已下載，下次開啟時自動套用。', 3600);
-    deferredWorker = worker;
-    setVersionText(`v${APP_VERSION} · 新版待套用`);
-    return;
-  }
   activating = true;
-  notify('新版已下載，正在安全切換…', 5000);
+  notify('發現新版，正在更新…', 5000);
   worker.postMessage({ type: 'SKIP_WAITING' });
 }
 
@@ -66,13 +57,20 @@ async function checkForUpdate({ manual = false } = {}) {
     return;
   }
 
+  if (registration.installing && !navigator.serviceWorker.controller) {
+    // 第一次安裝還在下載離線檔案，等它完成即可。
+    watchWorker(registration.installing);
+    if (manual) notify('正在建立離線快取…');
+    return;
+  }
+
   checking = true;
   try {
     if (manual) notify('正在檢查更新…');
     await timeout(registration.update(), 12000, '更新伺服器暫時沒有回應');
 
     if (registration.waiting) {
-      activateWorker(registration.waiting, { force: manual });
+      activateWorker(registration.waiting);
       return;
     }
 
@@ -86,7 +84,7 @@ async function checkForUpdate({ manual = false } = {}) {
     setVersionText(`v${APP_VERSION} · 自動更新正常`);
     if (manual) notify(`目前已是最新版 v${APP_VERSION}`);
   } catch (error) {
-    setVersionText(`v${APP_VERSION} · 離線可用`);
+    setVersionText(`v${APP_VERSION} · ${navigator.onLine ? '稍後再檢查更新' : '離線可用'}`);
     if (manual) notify(error.message || '暫時無法檢查更新');
   } finally {
     checking = false;
@@ -115,9 +113,14 @@ async function initializeUpdates() {
     return;
   }
 
+  // 第一次安裝時頁面本來就是最新版，不需要重新載入；之後的 controllerchange 才是真正的更新。
+  let hadController = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) { hadController = true; return; }
     if (sessionStorage.getItem(RELOAD_GUARD) === '1') return;
     sessionStorage.setItem(RELOAD_GUARD, '1');
+    // 觀星中被更新時，重新載入後自動恢復相機、定位與方向感測。
+    if (document.documentElement.dataset.running === '1') sessionStorage.setItem(RESUME_KEY, String(Date.now()));
     notify('更新完成，正在重新開啟…', 5000);
     setTimeout(() => location.reload(), 450);
   });
@@ -132,7 +135,7 @@ async function initializeUpdates() {
 
   setTimeout(() => sessionStorage.removeItem(RELOAD_GUARD), 5000);
   setVersionText(`v${APP_VERSION} · 自動更新正常`);
-  setTimeout(() => checkForUpdate(), 1200);
+  setTimeout(() => checkForUpdate(), 300);
   setInterval(() => checkForUpdate(), CHECK_INTERVAL_MS);
 }
 
@@ -140,7 +143,6 @@ window.addEventListener('online', () => checkForUpdate());
 window.addEventListener('focus', () => checkForUpdate());
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') checkForUpdate();
-  else if (deferredWorker && deferredWorker.state === 'installed') activateWorker(deferredWorker, { force: true });
 });
 
 document.querySelector('#checkUpdateButton')?.addEventListener('click', () => checkForUpdate({ manual: true }));

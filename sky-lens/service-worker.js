@@ -1,5 +1,5 @@
 // 離線快取：整包 App 一起更新（同版本的檔案一定互相匹配），新版由 lib/updates.js 在適當時機切換。
-const VERSION = '2.0.0';
+const VERSION = '2.0.1';
 const CACHE = `sky-lens-pwa-v${VERSION}`;
 const INDEX_URL = './index.html';
 const ASSETS = [

@@ -754,7 +754,7 @@ async function requestMotionPermission() {
   }
 }
 
-async function startCamera() {
+async function startCamera({ quiet = false } = {}) {
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('相機功能需要 HTTPS 網址');
     stopCamera();
@@ -771,7 +771,7 @@ async function startCamera() {
     return true;
   } catch (error) {
     setPermission('#cameraStatus', false, '相機');
-    showToast(`相機未啟動：${error.message || '權限被拒絕'}`);
+    if (!quiet) showToast(`相機未啟動：${error.message || '權限被拒絕'}`);
     return false;
   }
 }
@@ -840,6 +840,41 @@ startButton.addEventListener('click', async () => {
     }, 1800);
   }
 });
+
+// 更新後自動回到觀星：相機與定位不需點按；iPhone 的方向感測若需要重新允許，再請使用者點一下。
+function consumeResumeFlag() {
+  try {
+    const at = Number(sessionStorage.getItem('sky-lens-resume'));
+    sessionStorage.removeItem('sky-lens-resume');
+    return at > 0 && Date.now() - at < 60000;
+  } catch { return false; }
+}
+
+async function resumeAfterUpdate() {
+  state.started = true;
+  document.documentElement.dataset.running = '1';
+  $('#startPanel').classList.add('hidden');
+  if (typeof window.DeviceOrientationEvent !== 'undefined') state.tracker.start();
+  await Promise.all([startCamera({ quiet: true }), locate()]);
+  keepAwake();
+  showToast('已更新到最新版，繼續觀星', 3000);
+  setTimeout(() => {
+    if (sensorActive()) return;
+    if (typeof DeviceOrientationEvent?.requestPermission === 'function') {
+      // iPhone 需要一次點按才能重新開啟方向感測。
+      state.started = false;
+      document.documentElement.dataset.running = '';
+      $('#startPanel h1').textContent = '已更新到最新版';
+      $('#startPanel p').textContent = '點一下「繼續觀星」，重新開啟方向感測。';
+      startButton.textContent = '繼續觀星';
+      $('#startPanel').classList.remove('hidden');
+      return;
+    }
+    setPermission('#motionStatus', false, '方向感測');
+    setText($('#sensorText'), '手動拖曳');
+    document.body.classList.add('manual-mode');
+  }, 1800);
+}
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
@@ -1042,6 +1077,7 @@ syncSettingsUi();
 refreshSky();
 tickClock();
 requestAnimationFrame(frame);
+if (consumeResumeFlag()) resumeAfterUpdate();
 
 // 測試與除錯用（不影響一般使用）。
 window.skyLens = { state, settings, refreshSky, startNavigation, stopNavigation };
