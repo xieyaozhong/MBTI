@@ -1,26 +1,25 @@
-const VERSION = '1.8.0';
+// 離線快取：整包 App 一起更新（同版本的檔案一定互相匹配），新版由 lib/updates.js 在適當時機切換。
+const VERSION = '2.0.0';
 const CACHE = `sky-lens-pwa-v${VERSION}`;
 const INDEX_URL = './index.html';
 const ASSETS = [
-  './', INDEX_URL,
-  './performance-preload-v1.6.js',
-  './styles-v1.3.css', './enhancements-v1.4.css', './performance-v1.6.css',
-  './app-v1.3.js', './features-v1.7.js', './navigation-auto-close-v1.8.js', './update-manager.js',
-  './version.json', './manifest.webmanifest', './icon.svg', './recovery.html',
-  './src/astronomy.js', './src/catalog.js', './src/simbad.js',
-  './src/constellations.js', './src/solar-system.js',
+  './', INDEX_URL, './app.css', './main.js',
+  './lib/astronomy.js', './lib/catalog.js', './lib/constellations.js', './lib/orientation.js',
+  './lib/simbad.js', './lib/sky-data.js', './lib/solar-system.js', './lib/updates.js',
+  './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png',
 ];
-
-async function cacheCoreAssets() {
-  const cache = await caches.open(CACHE);
-  await Promise.allSettled(ASSETS.map(async url => {
-    const response = await fetch(url, { cache: 'reload' });
-    if (response.ok) await cache.put(url, response);
-  }));
-}
+const NETWORK_ONLY = ['/version.json', '/service-worker.js', '/recovery.html'];
 
 self.addEventListener('install', event => {
-  event.waitUntil(cacheCoreAssets().then(() => self.skipWaiting()));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    // 任何一個檔案失敗就讓安裝失敗，避免留下半套新版。
+    await Promise.all(ASSETS.map(async url => {
+      const response = await fetch(url, { cache: 'reload' });
+      if (!response.ok) throw new Error(`${url} ${response.status}`);
+      await cache.put(url, response);
+    }));
+  })());
 });
 
 self.addEventListener('activate', event => {
@@ -38,35 +37,17 @@ self.addEventListener('message', event => {
   if (event.data?.type === 'GET_VERSION') event.source?.postMessage({ type: 'SW_VERSION', version: VERSION });
 });
 
-function fetchWithTimeout(request, ms = 5000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ms);
-  return fetch(request, { cache: 'no-store', signal: controller.signal }).finally(() => clearTimeout(timer));
-}
-
-async function navigationResponse(request) {
+async function fromCacheFirst(request, fallbackUrl) {
   const cache = await caches.open(CACHE);
+  const cached = await cache.match(fallbackUrl || request, { ignoreSearch: true });
+  if (cached) return cached;
   try {
-    const response = await fetchWithTimeout(request, 5000);
-    if (response.ok) await cache.put(INDEX_URL, response.clone());
+    const response = await fetch(request);
+    if (response.ok && !fallbackUrl) cache.put(request, response.clone()).catch(() => {});
     return response;
   } catch {
-    return (await cache.match(INDEX_URL, { ignoreSearch: true })) || Response.error();
+    return Response.error();
   }
-}
-
-async function staleWhileRevalidate(request) {
-  const cache = await caches.open(CACHE);
-  const cached = await cache.match(request, { ignoreSearch: true });
-  const update = fetch(request, { cache: 'no-cache' }).then(async response => {
-    if (response.ok) await cache.put(request, response.clone());
-    return response;
-  }).catch(() => null);
-  if (cached) {
-    update.catch(() => {});
-    return cached;
-  }
-  return (await update) || Response.error();
 }
 
 self.addEventListener('fetch', event => {
@@ -74,13 +55,13 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (NETWORK_ONLY.some(path => url.pathname.endsWith(path))) {
+    event.respondWith(fetch(request, { cache: 'no-store' }).catch(() => caches.match(request, { ignoreSearch: true }).then(hit => hit || Response.error())));
+    return;
+  }
   if (request.mode === 'navigate') {
-    event.respondWith(navigationResponse(request));
+    event.respondWith(fromCacheFirst(request, INDEX_URL));
     return;
   }
-  if (url.pathname.endsWith('/version.json') || url.pathname.endsWith('/service-worker.js')) {
-    event.respondWith(fetch(request, { cache: 'no-store' }).catch(() => caches.match(request, { ignoreSearch: true })));
-    return;
-  }
-  event.respondWith(staleWhileRevalidate(request));
+  event.respondWith(fromCacheFirst(request));
 });

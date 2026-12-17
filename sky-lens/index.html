@@ -5,83 +5,85 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
   <meta name="theme-color" content="#07111f" />
   <meta name="color-scheme" content="dark" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Sky Lens" />
   <meta name="description" content="用手機相機對準天空，即時顯示並導航星座、行星、月亮、星系與星雲。" />
-  <script src="./performance-preload-v1.6.js?v=1.8.0"></script>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles-v1.3.css?v=1.8.0" />
-  <link rel="stylesheet" href="./enhancements-v1.4.css?v=1.8.0" />
-  <link rel="stylesheet" href="./performance-v1.6.css?v=1.8.0" />
+  <link rel="apple-touch-icon" href="./icon-180.png" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./app.css" />
+  <link rel="modulepreload" href="./lib/sky-data.js" />
   <title>Sky Lens 星空鏡</title>
 </head>
 <body>
   <video id="camera" playsinline muted autoplay></video>
   <div id="fallbackSky" aria-hidden="true"></div>
-  <canvas id="overlay"></canvas>
+  <canvas id="overlay" aria-label="星空圖：點一下天體可查看資料"></canvas>
 
   <header class="top-hud">
-    <div class="brand"><div class="brand-mark">✦</div><div><strong>Sky Lens</strong><span id="clock">--:--:--</span></div></div>
-    <div class="header-actions"><button id="searchButton" class="icon-button" aria-label="尋找星座">⌕</button><button id="settingsButton" class="icon-button" aria-label="開啟設定">⚙</button></div>
+    <div class="brand"><div class="brand-mark" aria-hidden="true">✦</div><div><strong>Sky Lens</strong><span id="clock">--:--:--</span></div></div>
+    <div class="header-actions"><button id="searchButton" class="icon-button" type="button" aria-label="尋找星座或天體">⌕</button><button id="settingsButton" class="icon-button" type="button" aria-label="開啟設定">⚙</button></div>
   </header>
 
-  <div id="compass" class="compass">方向 --°　高度 --°</div>
+  <div id="compass" class="compass" aria-live="off">方向 --°　高度 --°</div>
   <div class="crosshair" aria-hidden="true"><i></i><b></b></div>
-  <div id="targetMarker" class="target-marker hidden" aria-hidden="true"><i></i></div>
 
-  <section id="navigationHud" class="navigation-hud glass hidden">
-    <button id="cancelNavigation" class="nav-close" aria-label="停止導航">×</button>
-    <div id="navigationArrow" class="navigation-arrow">↑</div>
+  <section id="navigationHud" class="navigation-hud glass hidden" aria-live="polite">
+    <button id="cancelNavigation" class="nav-close" type="button" aria-label="停止導航">×</button>
+    <div id="navigationArrow" class="navigation-arrow" aria-hidden="true">↑</div>
     <div class="navigation-copy"><small>正在尋找</small><strong id="navigationName">獵戶座</strong><span id="navigationHint">向右轉動手機</span></div>
     <b id="navigationDistance" class="navigation-distance">--°</b>
   </section>
 
   <section id="startPanel" class="start-panel glass">
-    <div class="hero-icon">✦</div><h1>把手機對準天空</h1>
+    <div class="hero-icon" aria-hidden="true">✦</div><h1>把手機對準天空</h1>
     <p>相機畫面會疊上目前時間與所在地可見的星座、太陽、月亮、行星與深空天體。</p>
-    <button id="startButton" class="primary-button">啟動星空</button>
+    <button id="startButton" class="primary-button" type="button">啟動星空</button>
     <div class="permission-list"><span id="cameraStatus">○ 相機</span><span id="locationStatus">○ 定位</span><span id="motionStatus">○ 方向感測</span></div>
-    <small>iPhone 會依序詢問方向、相機與定位；任何一步失敗仍會進入星圖。</small>
+    <small>iPhone 會依序詢問方向、相機與定位；任何一步失敗仍會進入星圖，沒有方向感測時可用手指拖曳。</small>
   </section>
 
   <div id="toast" class="toast" role="status"></div>
   <section id="objectCard" class="object-card glass hidden" aria-live="polite">
-    <button id="closeObjectCard" class="card-close" aria-label="關閉">×</button><div id="objectKind" class="object-kind">恆星</div>
+    <button id="closeObjectCard" class="card-close" type="button" aria-label="關閉">×</button><div id="objectKind" class="object-kind">恆星</div>
     <h2 id="objectName">天狼星</h2><p id="objectEnglish">Sirius</p>
-    <div class="object-grid"><span>方位角<strong id="objectAz">--°</strong></span><span>高度角<strong id="objectAlt">--°</strong></span><span>赤經<strong id="objectRa">--</strong></span><span>赤緯<strong id="objectDec">--</strong></span></div>
+    <div class="object-grid">
+      <span>方位角<strong id="objectAz">--°</strong></span><span>高度角<strong id="objectAlt">--°</strong></span>
+      <span>赤經 J2000<strong id="objectRa">--</strong></span><span>赤緯 J2000<strong id="objectDec">--</strong></span>
+      <span>星等<strong id="objectMag">--</strong></span><span id="objectExtraCell" class="hidden"><i id="objectExtraLabel" style="font-style:normal">--</i><strong id="objectExtra">--</strong></span>
+    </div>
+    <button id="objectNavigate" class="secondary-button" type="button">導航到這裡</button>
   </section>
 
   <nav class="toolbar glass" aria-label="顯示控制">
-    <button class="tool active" data-toggle="stars"><span>✦</span>恆星</button><button class="tool active" data-toggle="constellations"><span>⌁</span>星座</button><button class="tool active" data-toggle="solarSystem"><span>☉</span>太陽系</button><button class="tool active" data-toggle="deepSky"><span>◎</span>深空</button><button id="onlineButton" class="tool"><span>⌕</span>星表</button>
+    <button class="tool active" type="button" data-toggle="stars"><span>✦</span>恆星</button><button class="tool active" type="button" data-toggle="constellations"><span>⌁</span>星座</button><button class="tool active" type="button" data-toggle="solarSystem"><span>☉</span>太陽系</button><button class="tool active" type="button" data-toggle="deepSky"><span>◎</span>深空</button><button id="onlineButton" class="tool" type="button"><span>⌕</span>星表</button>
   </nav>
 
   <aside id="searchPanel" class="search-panel glass hidden">
-    <div class="settings-title"><div><small>導航功能</small><h2>尋找星座或行星</h2></div><button id="closeSearch" class="icon-button">×</button></div>
-    <form id="searchForm" class="search-form"><input id="searchInput" type="search" inputmode="search" autocomplete="off" placeholder="例如：獵戶座、北斗七星、木星、月亮" /><button type="submit">尋找</button></form>
+    <div class="settings-title"><div><small>導航功能</small><h2>尋找星座或天體</h2></div><button id="closeSearch" class="icon-button" type="button" aria-label="關閉搜尋">×</button></div>
+    <form id="searchForm" class="search-form"><input id="searchInput" type="search" inputmode="search" autocomplete="off" enterkeyhint="search" placeholder="例如：獵戶座、北斗七星、木星、織女星、M42" aria-label="搜尋天體" /><button type="submit">尋找</button></form>
     <div id="searchResults" class="search-results"></div>
-    <p class="search-note">目標進入中央 4° 範圍並穩定停留後，導航會自動關閉；地平線下的目標不會誤判完成。</p>
+    <p class="search-note">沒有輸入時會列出目前地平線上的天體。目標進入中央 4° 並穩定停留後，導航會自動關閉；地平線下的目標不會誤判完成。</p>
   </aside>
 
   <aside id="settingsPanel" class="settings-panel glass hidden">
-    <div class="settings-title"><h2>顯示與校正</h2><button id="closeSettings" class="icon-button">×</button></div>
-    <label>相機視野 <output id="fovOutput">55°</output><input id="fovRange" type="range" min="35" max="85" value="55" step="1" /></label>
+    <div class="settings-title"><h2>顯示與校正</h2><button id="closeSettings" class="icon-button" type="button" aria-label="關閉設定">×</button></div>
+    <label>相機視野 <output id="fovOutput">60°</output><input id="fovRange" type="range" min="35" max="85" value="60" step="1" /></label>
+    <p class="settings-hint">預設依相機畫面自動計算；若星星和實景的間距對不上，再微調。</p>
     <label>水平校正 <output id="headingOutput">0°</output><input id="headingRange" type="range" min="-90" max="90" value="0" step="1" /></label>
-    <label>星等上限 <output id="magnitudeOutput">5.0</output><input id="magnitudeRange" type="range" min="1" max="9" value="5" step="0.5" /></label>
-    <button id="resetCalibration" class="secondary-button">重設校正</button>
-    <button id="checkUpdateButton" class="secondary-button">檢查更新</button>
-    <button id="repairAppButton" class="secondary-button">修復離線快取</button>
-    <button id="installButton" class="secondary-button hidden">安裝到主畫面</button>
-    <div class="sensor-info"><span>位置</span><strong id="positionText">尚未取得</strong><span>羅盤來源</span><strong id="sensorText">尚未啟動</strong><span>離線天體</span><strong id="catalogText">--</strong><span>完整星座</span><strong id="constellationText">載入中</strong><span>線上天體</span><strong id="onlineText">0</strong><span>應用程式</span><strong id="appVersionText">v1.8.0 · 自動關閉導航</strong></div>
-    <p class="ios-note">找到指定星座、太陽、月亮或行星後，定位箭頭與導航面板會自動關閉。</p>
+    <label>星等上限 <output id="magnitudeOutput">5.0</output><input id="magnitudeRange" type="range" min="1" max="6.5" value="5" step="0.5" /></label>
+    <label class="switch-row">顯示全部 88 星座連線<input id="allConstellationsToggle" type="checkbox" /></label>
+    <div class="button-row"><button id="resetCalibration" class="secondary-button" type="button">重設校正</button><button id="relocateButton" class="secondary-button" type="button">重新定位</button></div>
+    <div class="button-row"><button id="checkUpdateButton" class="secondary-button" type="button">檢查更新</button><button id="repairAppButton" class="secondary-button" type="button">修復離線快取</button></div>
+    <button id="installButton" class="secondary-button hidden" type="button">安裝到主畫面</button>
+    <div class="sensor-info"><span>位置</span><strong id="positionText">尚未取得</strong><span>羅盤來源</span><strong id="sensorText">尚未啟動</strong><span>離線天體</span><strong id="catalogText">--</strong><span>完整星座</span><strong id="constellationText">載入中</strong><span>線上天體</span><strong id="onlineText">0</strong><span>應用程式</span><strong id="appVersionText">v2.0.0</strong></div>
+    <p class="ios-note">黃道十二宮以金色、指標星座以藍色顯示；導航中的星座會以綠色標出。iPhone 若提示羅盤需校正，請以「8」字形晃動手機。</p>
   </aside>
 
   <div id="rotateNotice" class="rotate-notice">請將手機直立使用，星圖對位會較準確。</div>
-  <script type="module" src="./app-v1.3.js?v=1.8.0"></script>
-  <script type="module" src="./features-v1.7.js?v=1.8.0"></script>
-  <script type="module" src="./navigation-auto-close-v1.8.js?v=1.8.0"></script>
-  <script type="module" src="./update-manager.js?v=1.8.0"></script>
+  <script type="module" src="./main.js"></script>
+  <script type="module" src="./lib/updates.js"></script>
 </body>
 </html>

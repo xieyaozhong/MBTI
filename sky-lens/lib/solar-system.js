@@ -1,3 +1,4 @@
+// 太陽、月亮與行星的近似位置（Paul Schlyter 方法），座標為當日分點。
 const DEG = Math.PI / 180;
 const RAD = 180 / Math.PI;
 const norm = value => ((value % 360) + 360) % 360;
@@ -104,7 +105,8 @@ function moonPosition(d, sun) {
   const z = r*sinD(lat);
   const elongation = norm(lon - sun.lon);
   const phase = (1 - Math.cos(elongation * DEG)) / 2;
-  return { ...eclipticToEquatorial(x,y,z,d), phase, waxing: elongation < 180 };
+  // r 以地球半徑為單位，用於月球視差（最多約 1°）。
+  return { ...eclipticToEquatorial(x,y,z,d), phase, waxing: elongation < 180, parallaxDeg: Math.asin(1 / r) * RAD };
 }
 
 function moonGlyph(phase, waxing) {
@@ -132,7 +134,7 @@ export function getSolarSystemObjects(date = new Date()) {
   objects.push({
     id:'solar-moon', name:'Moon', nameZh:'月亮', kind:'moon', source:'solar',
     glyph:moonGlyph(moon.phase, moon.waxing), magnitude:-12.7, phase:moon.phase,
-    raHours:moon.raHours, decDeg:moon.decDeg
+    parallaxDeg:moon.parallaxDeg, raHours:moon.raHours, decDeg:moon.decDeg
   });
   for (const [id, orbitalElements] of Object.entries(elements)) {
     const heliocentric = orbitalPosition(orbitalElements, d);

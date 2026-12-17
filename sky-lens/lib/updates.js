@@ -1,4 +1,5 @@
-const APP_VERSION = '1.8.0';
+// 背景更新：新版下載完成後，在不打斷觀星的時機自動切換。
+const APP_VERSION = '2.0.0';
 const CHECK_INTERVAL_MS = 10 * 60 * 1000;
 const RELOAD_GUARD = 'sky-lens-controller-reload';
 
@@ -27,8 +28,18 @@ function timeout(promise, ms, message) {
   ]);
 }
 
-function activateWorker(worker) {
+const isRunning = () => document.documentElement.dataset.running === '1';
+let deferredWorker = null;
+
+function activateWorker(worker, { force = false } = {}) {
   if (!worker || activating) return;
+  if (isRunning() && !force) {
+    // 觀星中不重新載入（iPhone 會要求重新授權）；切到背景或下次開啟時再套用。
+    if (deferredWorker !== worker) notify('新版已下載，下次開啟時自動套用。', 3600);
+    deferredWorker = worker;
+    setVersionText(`v${APP_VERSION} · 新版待套用`);
+    return;
+  }
   activating = true;
   notify('新版已下載，正在安全切換…', 5000);
   worker.postMessage({ type: 'SKIP_WAITING' });
@@ -61,7 +72,7 @@ async function checkForUpdate({ manual = false } = {}) {
     await timeout(registration.update(), 12000, '更新伺服器暫時沒有回應');
 
     if (registration.waiting) {
-      activateWorker(registration.waiting);
+      activateWorker(registration.waiting, { force: manual });
       return;
     }
 
@@ -129,6 +140,7 @@ window.addEventListener('online', () => checkForUpdate());
 window.addEventListener('focus', () => checkForUpdate());
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') checkForUpdate();
+  else if (deferredWorker && deferredWorker.state === 'installed') activateWorker(deferredWorker, { force: true });
 });
 
 document.querySelector('#checkUpdateButton')?.addEventListener('click', () => checkForUpdate({ manual: true }));

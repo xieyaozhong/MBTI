@@ -1,0 +1,21 @@
+// 深空天體（J2000）。恆星資料在 sky-data.js。
+export const DEEP_SKY = [
+  { id:'m31', name:'Andromeda Galaxy M31', nameZh:'仙女座星系', raHours:0.7123, decDeg:41.2692, magnitude:3.4, kind:'galaxy', aliases:['M31','仙女座大星系'] },
+  { id:'m33', name:'Triangulum Galaxy M33', nameZh:'三角座星系', raHours:1.5641, decDeg:30.6602, magnitude:5.7, kind:'galaxy', aliases:['M33'] },
+  { id:'m81', name:"Bode's Galaxy M81", nameZh:'波德星系', raHours:9.9259, decDeg:69.0653, magnitude:6.9, kind:'galaxy', aliases:['M81'] },
+  { id:'m51', name:'Whirlpool Galaxy M51', nameZh:'渦狀星系', raHours:13.4979, decDeg:47.1952, magnitude:8.4, kind:'galaxy', aliases:['M51','漩渦星系'] },
+  { id:'lmc', name:'Large Magellanic Cloud', nameZh:'大麥哲倫雲', raHours:5.3928, decDeg:-69.7561, magnitude:0.9, kind:'galaxy', aliases:['LMC','大麥哲倫星系'] },
+  { id:'smc', name:'Small Magellanic Cloud', nameZh:'小麥哲倫雲', raHours:0.8791, decDeg:-72.8286, magnitude:2.7, kind:'galaxy', aliases:['SMC','小麥哲倫星系'] },
+  { id:'m42', name:'Orion Nebula M42', nameZh:'獵戶座大星雲', raHours:5.5881, decDeg:-5.3911, magnitude:4, kind:'nebula', aliases:['M42','獵戶座星雲'] },
+  { id:'m8', name:'Lagoon Nebula M8', nameZh:'礁湖星雲', raHours:18.0633, decDeg:-24.3867, magnitude:6, kind:'nebula', aliases:['M8'] },
+  { id:'m1', name:'Crab Nebula M1', nameZh:'蟹狀星雲', raHours:5.5755, decDeg:22.0145, magnitude:8.4, kind:'nebula', aliases:['M1'] },
+  { id:'m57', name:'Ring Nebula M57', nameZh:'環狀星雲', raHours:18.8931, decDeg:33.0289, magnitude:8.8, kind:'planetary-nebula', aliases:['M57'] },
+  { id:'m27', name:'Dumbbell Nebula M27', nameZh:'啞鈴星雲', raHours:19.9934, decDeg:22.7211, magnitude:7.5, kind:'planetary-nebula', aliases:['M27'] },
+  { id:'m45', name:'Pleiades M45', nameZh:'昴宿星團', raHours:3.79, decDeg:24.1167, magnitude:1.6, kind:'cluster', aliases:['M45','七姊妹星團','昴星團'] },
+  { id:'m44', name:'Beehive Cluster M44', nameZh:'蜂巢星團', raHours:8.6733, decDeg:19.6667, magnitude:3.7, kind:'cluster', aliases:['M44','鬼星團'] },
+  { id:'double-cluster', name:'Double Cluster NGC 869/884', nameZh:'英仙座雙星團', raHours:2.3333, decDeg:57.1333, magnitude:4.3, kind:'cluster', aliases:['NGC 869','NGC 884','雙星團'] },
+  { id:'m7', name:'Ptolemy Cluster M7', nameZh:'托勒密星團', raHours:17.8975, decDeg:-34.7928, magnitude:3.3, kind:'cluster', aliases:['M7'] },
+  { id:'m13', name:'Hercules Cluster M13', nameZh:'武仙座球狀星團', raHours:16.6949, decDeg:36.4613, magnitude:5.8, kind:'cluster', aliases:['M13'] },
+  { id:'m22', name:'Sagittarius Cluster M22', nameZh:'人馬座球狀星團', raHours:18.6067, decDeg:-23.9033, magnitude:5.1, kind:'cluster', aliases:['M22'] },
+  { id:'omega-cen', name:'Omega Centauri', nameZh:'半人馬座ω星團', raHours:13.4465, decDeg:-47.4794, magnitude:3.9, kind:'cluster', aliases:['ω Cen','NGC 5139'] },
+];
